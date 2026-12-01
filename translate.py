@@ -36,11 +36,18 @@ def main():
         default=os.path.join("resources", "locales", "zh-Hans-CN"),
         help="输出目录 (default: resources/locales/zh-Hans-CN)"
     )
-    parser.add_argument(
+    output_group = parser.add_mutually_exclusive_group()
+    output_group.add_argument(
         "-s", "--stats",
         action="store_true",
         default=True,
-        help="显示翻译统计信息"
+        help="显示翻译统计信息（默认）"
+    )
+    output_group.add_argument(
+        "-q", "--quiet",
+        action="store_false",
+        dest="stats",
+        help="成功时不输出统计信息；错误仍输出到标准错误"
     )
 
     args = parser.parse_args()
@@ -72,7 +79,7 @@ def main():
             if len(result["untranslated"]) > 20:
                 print(f"    ... 还有 {len(result['untranslated'])-20} 条")
 
-    print("\n✅ 完成！")
+        print("\n✅ 完成！")
     return 0
 
 
