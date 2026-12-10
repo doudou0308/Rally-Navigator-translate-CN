@@ -167,3 +167,7 @@ A: 品牌名（Rally Navigator, RallySafe, TerraPirata 等）、文件格式（P
 ## License
 
 MIT
+
+## 导出缺译清单
+
+运行 `python translate.py en.json -o output --untranslated-report missing.json`。清单包含词典未收录的原始条目，顺序与输入一致。翻译输出保留各条目的扩展字段。省略该选项时不生成清单。
