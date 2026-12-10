@@ -1,4 +1,5 @@
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -32,3 +33,17 @@ class TranslationTest(unittest.TestCase):
                                      capture_output=True)
                 self.assertNotEqual(run.returncode, 0)
                 self.assertEqual(path.read_bytes(), before)
+
+    def test_stats_succeed_on_legacy_console(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "en.json"
+            source.write_text(json.dumps([{"id": "🌍", "content": "New"}]), encoding="utf-8")
+            run = subprocess.run(
+                [sys.executable, str(CLI), str(source), "-o", str(root)],
+                env={**os.environ, "PYTHONIOENCODING": "gbk:strict"},
+                capture_output=True, check=True,
+            )
+            self.assertIn("完成", run.stdout.decode("gbk"))
+            output = json.loads((root / "translation.json").read_text(encoding="utf-8"))
+            self.assertEqual(output[0]["id"], "🌍")

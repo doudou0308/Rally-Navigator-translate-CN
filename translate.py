@@ -98,5 +98,8 @@ def main():
 
 
 if __name__ == "__main__":
+    # Console encoding must not turn a successful translation into a failed run.
+    sys.stdout.reconfigure(errors="backslashreplace")
+    sys.stderr.reconfigure(errors="backslashreplace")
     sys.exit(main())
 
