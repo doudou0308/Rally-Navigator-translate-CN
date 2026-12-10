@@ -1,6 +1,6 @@
 # Rally Navigator 简体中文汉化包 / Simplified Chinese Localization
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](#license)
 
 > **English** | **简体中文**
 
@@ -54,24 +54,15 @@ python translate.py "C:\Program Files\Rally Navigator\resources\locales\en\trans
 
 ### 第二步：部署到软件 / Step 2: Deploy
 
-**方法 A（推荐 / Recommended）— 替换立陶宛语 / Replace Lithuanian**
+从仓库根目录运行部署脚本。默认安装在 `C:\Program Files\Rally Navigator` 时，无需参数；其他位置请传入 `-RallyPath`。无需编辑脚本。 / Run the script from the repository root. Supply the installation directory only if it differs from the default.
 
 ```powershell
-# 备份立陶宛语原文 / Backup Lithuanian original
-Copy-Item "C:\Program Files\Rally Navigator\resources\locales\lt\translation.json" `
-         "C:\Program Files\Rally Navigator\resources\locales\lt\translation.json.lt.bak"
-
-# 部署中文翻译 / Deploy Chinese translation
-Copy-Item ".\resources\locales\zh-Hans-CN\translation.json" `
-         "C:\Program Files\Rally Navigator\resources\locales\lt\translation.json" -Force
-```
-
-**方法 B（自动化 / Automated）**
-
-```powershell
-# 修改 deploy.ps1 中的 $RallyPath 路径后执行
 .\deploy.ps1
+# 非默认安装位置 / Custom installation directory
+# .\deploy.ps1 -RallyPath 'D:\Apps\Rally Navigator'
 ```
+
+脚本会保留已有立陶宛语文件的第一份备份，再替换语言文件。重复部署不会覆盖该备份。找不到源文件、目标目录不可用或备份失败时，脚本以非零状态退出。 / The first backup is retained across deployments. A missing input, missing locale directory, or failed backup results in a nonzero exit code.
 
 ### 第三步：在软件中启用 / Step 3: Enable in the app
 
@@ -98,8 +89,7 @@ Rally Navigator translate CN/
 │   ├── translator.py         # 翻译核心逻辑 / Core logic
 │   └── trans_map.py          # 翻译字典（1418 条） / Dictionary (1418 entries)
 ├── README.md                 # 双语文档 / Bilingual docs
-├── .gitignore
-└── LICENSE
+└── .gitignore
 ```
 
 ---
@@ -143,11 +133,7 @@ Copy-Item "C:\Program Files\Rally Navigator\resources\locales\lt\translation.jso
          "C:\Program Files\Rally Navigator\resources\locales\lt\translation.json" -Force
 ```
 
-删除备份文件 / To also remove the backup:
-
-```powershell
-Remove-Item "C:\Program Files\Rally Navigator\resources\locales\lt\translation.json.lt.bak"
-```
+仅在原立陶宛语文件存在时才会创建备份。恢复成功后可保留备份，方便以后再次还原。 / A backup exists only if there was an original locale file. Keep it after restoring.
 
 ---
 

@@ -1,53 +1,53 @@
-<#
+﻿<#
 .SYNOPSIS
-    Rally Navigator 中文汉化 - 一键部署脚本
-.DESCRIPTION
-    此脚本将生成的中文翻译文件部署到 Rally Navigator 的立陶宛语目录中。
-    使用前请修改 $RallyPath 为实际安装路径。
+    将本项目生成的中文语言文件部署到 Rally Navigator 的立陶宛语目录。
+.PARAMETER RallyPath
+    Rally Navigator 安装目录。
+.PARAMETER Force
+    跳过软件正在运行时的确认，不会覆盖已有备份。
 #>
+[CmdletBinding()]
+param(
+    [string]$RallyPath = 'C:\Program Files\Rally Navigator',
+    [switch]$Force
+)
 
-# ========== 请根据实际情况修改 ==========
-$RallyPath = "C:\Program Files\Rally Navigator"
-# =====================================
+$ErrorActionPreference = 'Stop'
+try {
+    $source = (Get-Item -LiteralPath (Join-Path $PSScriptRoot 'resources/locales/zh-Hans-CN/translation.json')).FullName
+    $folder = Get-Item -LiteralPath (Join-Path $RallyPath 'resources/locales/lt')
+    if (-not $folder.PSIsContainer) { throw '找不到立陶宛语目录。' }
+    $target = Join-Path $folder.FullName 'translation.json'
+    $backup = "$target.lt.bak"
 
-$ZhPath = Join-Path $PSScriptRoot "resources\locales\zh-Hans-CN\translation.json"
-$LtPath = Join-Path $RallyPath "resources\locales\lt\translation.json"
-$BakPath = Join-Path $RallyPath "resources\locales\lt\translation.json.lt.bak"
-
-# 检查文件存在
-if (-not (Test-Path $RallyPath)) {
-    Write-Host "[错误] 找不到 Rally Navigator 安装目录: $RallyPath" -ForegroundColor Red
-    exit 1
-}
-
-if (-not (Test-Path $ZhPath)) {
-    Write-Host "[错误] 找不到中文翻译文件。请先运行 python translate.py 生成翻译。" -ForegroundColor Red
-    exit 1
-}
-
-# 检查是否正在运行
-$procs = Get-Process -Name "Rally Navigator" -ErrorAction SilentlyContinue
-if ($procs) {
-    Write-Host "[警告] Rally Navigator 正在运行，建议先关闭。" -ForegroundColor Yellow
-    $choice = Read-Host "是否继续? (y/N)"
-    if ($choice -ne "y") { exit }
-}
-
-# 备份立陶宛语原文
-if (Test-Path $LtPath) {
-    if (-not (Test-Path $BakPath)) {
-        Copy-Item $LtPath $BakPath -Force
-        Write-Host "[备份] 立陶宛语原文 → translation.json.lt.bak" -ForegroundColor Green
-    } else {
-        Write-Host "[跳过] 备份已存在: translation.json.lt.bak" -ForegroundColor Yellow
+    if (-not $Force -and (Get-Process -Name 'Rally Navigator' -ErrorAction SilentlyContinue)) {
+        if ((Read-Host 'Rally Navigator 正在运行，仍要继续吗？(y/N)') -ne 'y') {
+            Write-Host '已取消，未修改语言文件。'
+            exit 0
+        }
     }
-}
 
-# 部署中文翻译
-Copy-Item $ZhPath $LtPath -Force
-Write-Host "[部署] 中文翻译已部署到: $LtPath" -ForegroundColor Green
-Write-Host ""
-Write-Host "现在启动 Rally Navigator，在 System and Menu Language 中选择:" -ForegroundColor Cyan
-Write-Host "  Lietuviškai（立陶宛语）" -ForegroundColor White -BackgroundColor DarkGreen
-Write-Host ""
-Write-Host "还原方法: 删除 translation.json，将 .bak 重命名回去" -ForegroundColor Gray
+    $stage = Join-Path $folder.FullName ([guid]::NewGuid().ToString('N') + '.tmp')
+    $backupStage = "$stage.bak"
+    try {
+        [IO.File]::Copy($source, $stage)
+        if ([IO.File]::Exists($target)) {
+            if (-not [IO.File]::Exists($backup)) {
+                # Move without overwrite, so a failed backup never replaces the original.
+                [IO.File]::Copy($target, $backupStage)
+                [IO.File]::Move($backupStage, $backup)
+            }
+            [IO.File]::Replace($stage, $target, [System.Management.Automation.Language.NullString]::Value)
+        } else {
+            [IO.File]::Move($stage, $target)
+        }
+    } finally {
+        [IO.File]::Delete($stage)
+        [IO.File]::Delete($backupStage)
+    }
+    Write-Host "[部署] 中文翻译已部署到 $target"
+    Write-Host '在 System and Menu Language 中选择 Lietuviškai（立陶宛语）。'
+} catch {
+    [Console]::Error.WriteLine("[错误] $($_.Exception.Message)")
+    exit 1
+}
