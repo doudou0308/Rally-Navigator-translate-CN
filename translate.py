@@ -12,6 +12,8 @@
 import sys
 import os
 import argparse
+import json
+from pathlib import Path
 from src.translator import translate_json
 
 
@@ -50,10 +52,22 @@ def main():
         help="成功时不输出统计信息；错误仍输出到标准错误"
     )
 
+    parser.add_argument("--untranslated-report", type=Path, metavar="FILE",
+                        help="将词典未覆盖的原始条目按输入顺序保存为 JSON")
     args = parser.parse_args()
 
     try:
+        report = args.untranslated_report
+        if report is not None:
+            for protected in (Path(args.input), Path(args.output) / "translation.json"):
+                if (report.resolve() == protected.resolve() or
+                        (report.exists() and protected.exists() and report.samefile(protected))):
+                    raise ValueError("缺译清单不能覆盖输入或翻译输出")
+            report.parent.mkdir(parents=True, exist_ok=True)
         result = translate_json(args.input, args.output)
+        if report is not None:
+            report.write_text(json.dumps(result["untranslated"], ensure_ascii=False,
+                                         indent=2) + "\n", encoding="utf-8")
     except (OSError, ValueError) as error:
         print(f"[错误] 无法生成翻译：{error}", file=sys.stderr)
         return 1

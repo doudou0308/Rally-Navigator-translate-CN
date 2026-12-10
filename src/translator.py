@@ -49,10 +49,7 @@ def translate_json(input_path, output_dir):
         if translated != content:
             translated_count += 1
 
-        output.append({
-            "id": item["id"],
-            "content": translated
-        })
+        output.append({**item, "content": translated})
 
     # 写入输出
     os.makedirs(output_dir, exist_ok=True)
