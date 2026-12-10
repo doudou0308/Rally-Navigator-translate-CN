@@ -12,6 +12,8 @@
 import sys
 import os
 import argparse
+import json
+from pathlib import Path
 from src.translator import translate_json
 
 
@@ -36,17 +38,36 @@ def main():
         default=os.path.join("resources", "locales", "zh-Hans-CN"),
         help="输出目录 (default: resources/locales/zh-Hans-CN)"
     )
-    parser.add_argument(
+    output_group = parser.add_mutually_exclusive_group()
+    output_group.add_argument(
         "-s", "--stats",
         action="store_true",
         default=True,
-        help="显示翻译统计信息"
+        help="显示翻译统计信息（默认）"
+    )
+    output_group.add_argument(
+        "-q", "--quiet",
+        action="store_false",
+        dest="stats",
+        help="成功时不输出统计信息；错误仍输出到标准错误"
     )
 
+    parser.add_argument("--untranslated-report", type=Path, metavar="FILE",
+                        help="将词典未覆盖的原始条目按输入顺序保存为 JSON")
     args = parser.parse_args()
 
     try:
+        report = args.untranslated_report
+        if report is not None:
+            for protected in (Path(args.input), Path(args.output) / "translation.json"):
+                if (report.resolve() == protected.resolve() or
+                        (report.exists() and protected.exists() and report.samefile(protected))):
+                    raise ValueError("缺译清单不能覆盖输入或翻译输出")
+            report.parent.mkdir(parents=True, exist_ok=True)
         result = translate_json(args.input, args.output)
+        if report is not None:
+            report.write_text(json.dumps(result["untranslated"], ensure_ascii=False,
+                                         indent=2) + "\n", encoding="utf-8")
     except (OSError, ValueError) as error:
         print(f"[错误] 无法生成翻译：{error}", file=sys.stderr)
         return 1
@@ -72,10 +93,13 @@ def main():
             if len(result["untranslated"]) > 20:
                 print(f"    ... 还有 {len(result['untranslated'])-20} 条")
 
-    print("\n✅ 完成！")
+        print("\n✅ 完成！")
     return 0
 
 
 if __name__ == "__main__":
+    # Console encoding must not turn a successful translation into a failed run.
+    sys.stdout.reconfigure(errors="backslashreplace")
+    sys.stderr.reconfigure(errors="backslashreplace")
     sys.exit(main())
 

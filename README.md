@@ -50,6 +50,8 @@ python translate.py "C:\Program Files\Rally Navigator\resources\locales\en\trans
 
 默认输出 / Default output: `resources/locales/zh-Hans-CN/translation.json`
 
+在脚本中调用时，可加 `--quiet` 隐藏成功信息，错误仍会输出到标准错误。/ Use `--quiet` in scripts to suppress success output while keeping errors on stderr.
+
 ### 第二步：部署到软件 / Step 2: Deploy
 
 **方法 A（推荐 / Recommended）— 替换立陶宛语 / Replace Lithuanian**
@@ -177,3 +179,7 @@ A: 品牌名（Rally Navigator, RallySafe, TerraPirata 等）、文件格式（P
 ## License
 
 MIT
+
+## 导出缺译清单
+
+运行 `python translate.py en.json -o output --untranslated-report missing.json`。清单包含词典未收录的原始条目，顺序与输入一致。翻译输出保留各条目的扩展字段。省略该选项时不生成清单。
