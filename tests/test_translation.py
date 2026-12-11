@@ -88,6 +88,27 @@ class TranslationTest(unittest.TestCase):
             self.assertEqual(report.read_bytes(), b'["previous"]')
             self.assertEqual(list(root.rglob(".translation-*.tmp")), [])
 
+    def test_bom_input_counts_missing_entries_and_writes_plain_utf8(self):
+        rows = [{"id": 1, "content": "Add"}, {"id": 2, "content": "PDF"},
+                {"id": 3, "content": "Unknown\ufefflabel"}]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source, report = root / "en.json", root / "missing.json"
+            source.write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8-sig")
+            run = subprocess.run(
+                [sys.executable, str(CLI), str(source), "-o", str(root),
+                 "--untranslated-report", str(report)],
+                env={**os.environ, "PYTHONIOENCODING": "utf-8"},
+                capture_output=True, check=True, encoding="utf-8",
+            )
+            self.assertIn("(33.3%)", run.stdout)
+            self.assertIn("(66.7%)", run.stdout)
+            self.assertIn("其中词典未收录: 1", run.stdout)
+            output = root / "translation.json"
+            self.assertEqual(json.loads(output.read_text(encoding="utf-8")),
+                             [{**rows[0], "content": "添加"}, rows[1], rows[2]])
+            self.assertEqual(json.loads(report.read_text(encoding="utf-8")), [rows[2]])
+
     def test_stats_succeed_on_legacy_console(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

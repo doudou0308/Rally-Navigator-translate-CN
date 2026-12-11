@@ -78,8 +78,9 @@ def main():
         print(f"  汉化完成！")
         print(f"{'='*40}")
         print(f"  总条目数:     {total}")
-        print(f"  已翻译:       {translated:>4} ({translated * 100 // total if total else 0}%)")
-        print(f"  保留原文:     {kept:>4} ({kept * 100 // total if total else 0}%)")
+        print(f"  已翻译:       {translated:>4} ({translated * 100 / total if total else 0:.1f}%)")
+        print(f"  保留原文:     {kept:>4} ({kept * 100 / total if total else 0:.1f}%)")
+        print(f"  其中词典未收录: {len(result['untranslated'])}")
         print(f"  输出文件:     {result['output']}")
         print(f"{'='*40}")
 

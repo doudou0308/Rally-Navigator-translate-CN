@@ -1,3 +1,4 @@
+import ast
 import json
 import tempfile
 import unittest
@@ -5,6 +6,20 @@ from pathlib import Path
 from unittest.mock import patch
 
 from src.translator import translate_json
+
+
+class DictionaryTests(unittest.TestCase):
+    def test_dictionary_sources_are_unique(self):
+        path = Path(__file__).resolve().parents[1] / "src" / "trans_map.py"
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        mapping = next(node.value for node in tree.body if isinstance(node, ast.Assign)
+                       and any(isinstance(t, ast.Name) and t.id == "trans_map"
+                               for t in node.targets))
+        seen = set()
+        for key in mapping.keys:
+            text = ast.literal_eval(key)
+            self.assertNotIn(text, seen, f"duplicate translation at line {key.lineno}: {text}")
+            seen.add(text)
 
 
 class TranslatorTests(unittest.TestCase):

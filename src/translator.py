@@ -66,7 +66,7 @@ def translate_json(input_path, output_dir):
         raise ValueError("翻译输出不能覆盖输入文件，请用 -o 指定其他目录")
 
     # 读取输入
-    with open(input_path, "r", encoding="utf-8") as f:
+    with open(input_path, "r", encoding="utf-8-sig") as f:
         data = json.load(f)
 
     if not isinstance(data, list):
