@@ -1,3 +1,5 @@
+from contextlib import redirect_stderr
+import io
 import json
 import os
 from pathlib import Path
@@ -5,6 +7,9 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
+
+import translate
 
 
 CLI = Path(__file__).resolve().parents[1] / "translate.py"
@@ -33,6 +38,55 @@ class TranslationTest(unittest.TestCase):
                                      capture_output=True)
                 self.assertNotEqual(run.returncode, 0)
                 self.assertEqual(path.read_bytes(), before)
+
+    def test_input_as_translation_destination_does_not_modify_source(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "translation.json"
+            original = b'[{"id":1,"content":"Add"}]'
+            source.write_bytes(original)
+            result = subprocess.run(
+                [sys.executable, str(CLI), str(source), "-o", str(root), "-q"],
+                capture_output=True,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(source.read_bytes(), original)
+            self.assertEqual(list(root.iterdir()), [source])
+
+    def test_hard_link_to_input_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source, output = root / "en.json", root / "translation.json"
+            source.write_bytes(b'[{"id":1,"content":"Add"}]')
+            try:
+                os.link(source, output)
+            except OSError as error:
+                self.skipTest(f"hard links unavailable: {error}")
+            with self.assertRaises(ValueError):
+                translate.translate_json(source, root)
+            self.assertTrue(output.samefile(source))
+            self.assertEqual(source.read_bytes(), b'[{"id":1,"content":"Add"}]')
+
+    def test_failed_report_replacement_keeps_previous_report(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source, report = root / "en.json", root / "missing.json"
+            source.write_text('[]', encoding="utf-8")
+            report.write_bytes(b'["previous"]')
+            replace = os.replace
+
+            def fail_on_report(src, dst):
+                if Path(dst) == report.resolve():
+                    raise OSError("simulated replacement failure")
+                return replace(src, dst)
+
+            args = [str(CLI), str(source), "-o", str(root / "out"),
+                    "--untranslated-report", str(report), "-q"]
+            with patch.object(sys, "argv", args), patch("os.replace", fail_on_report):
+                with redirect_stderr(io.StringIO()):
+                    self.assertEqual(translate.main(), 1)
+            self.assertEqual(report.read_bytes(), b'["previous"]')
+            self.assertEqual(list(root.rglob(".translation-*.tmp")), [])
 
     def test_stats_succeed_on_legacy_console(self):
         with tempfile.TemporaryDirectory() as tmp:

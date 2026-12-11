@@ -169,3 +169,5 @@ MIT
 ## 导出缺译清单
 
 运行 `python translate.py en.json -o output --untranslated-report missing.json`。清单包含词典未收录的原始条目，顺序与输入一致。翻译输出保留各条目的扩展字段。省略该选项时不生成清单。
+
+若输入文件名为 `translation.json`，请用 `-o` 选择不同的目录。译文和缺译清单各自在完整写入后替换目标文件。若清单导出失败，已生成的译文仍可使用，原有清单保留。

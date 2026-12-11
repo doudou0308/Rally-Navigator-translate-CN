@@ -12,9 +12,8 @@
 import sys
 import os
 import argparse
-import json
 from pathlib import Path
-from src.translator import translate_json
+from src.translator import same_file, translate_json, write_json_atomic
 
 
 def main():
@@ -60,14 +59,12 @@ def main():
         report = args.untranslated_report
         if report is not None:
             for protected in (Path(args.input), Path(args.output) / "translation.json"):
-                if (report.resolve() == protected.resolve() or
-                        (report.exists() and protected.exists() and report.samefile(protected))):
+                if same_file(report, protected):
                     raise ValueError("缺译清单不能覆盖输入或翻译输出")
             report.parent.mkdir(parents=True, exist_ok=True)
         result = translate_json(args.input, args.output)
         if report is not None:
-            report.write_text(json.dumps(result["untranslated"], ensure_ascii=False,
-                                         indent=2) + "\n", encoding="utf-8")
+            write_json_atomic(report.resolve(), result["untranslated"], trailing_newline=True)
     except (OSError, ValueError) as error:
         print(f"[错误] 无法生成翻译：{error}", file=sys.stderr)
         return 1
