@@ -27,7 +27,7 @@
 
 - 总条目 / Total entries: **1,404**
 - 已翻译 / Translated: **1,358 (96.7%)**
-- 保留原文 / Kept as-is: **39** (品牌名/格式名 / brand names & formats)
+- 保留原文 / Kept as-is: **46** (1,404 − 1,358)。其中既可能有品牌名等有意保留的条目，也可能有词典未收录的条目。 / Includes both unchanged dictionary entries and missing translations.
 
 ---
 
@@ -47,6 +47,8 @@ python translate.py "C:\Program Files\Rally Navigator\resources\locales\en\trans
 ```
 
 请将路径换成实际位置；不指定输入路径时，脚本使用作者环境中的默认路径。/ Replace the input with your actual path; without an argument the script uses an environment-specific default.
+
+输入支持带或不带 BOM 的 UTF-8 JSON。生成的 JSON 使用无 BOM 的 UTF-8。 / UTF-8 input accepts an optional BOM. Output uses UTF-8 without a BOM.
 
 默认输出 / Default output: `resources/locales/zh-Hans-CN/translation.json`
 
