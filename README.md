@@ -12,6 +12,12 @@
 
 ---
 
+## 近期更新 / Recent updates
+
+- 兼容带 BOM 的 UTF-8 语言文件，并校验翻译统计。 Supports UTF-8 input with a BOM and checks translation statistics. [PR #8](https://github.com/doudou0308/Rally-Navigator-translate-CN/pull/8)
+- 生成译文时保护输入文件，导出失败时保留已有缺译清单。部署保留首次原始语言备份。 Translation and deployment preserve source files, an existing missing-string report on failure, and the first language backup. [PR #7](https://github.com/doudou0308/Rally-Navigator-translate-CN/pull/7) · [PR #6](https://github.com/doudou0308/Rally-Navigator-translate-CN/pull/6)
+- 保留条目中的扩展字段，支持导出缺译清单。 Extra entry fields are retained, and untranslated strings can be exported. [PR #5](https://github.com/doudou0308/Rally-Navigator-translate-CN/pull/5)
+
 ## 成果预览 / Preview
 
 汉化覆盖软件全部核心界面 / Covers all core UI areas:
